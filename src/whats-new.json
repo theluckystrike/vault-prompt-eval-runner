@@ -1,0 +1,24 @@
+{
+	"id": "vault-prompt-eval-runner",
+	"name": "Vault Prompt Eval Runner",
+	"version": "1.0.0",
+	"changes": [
+		"Initial public release of Vault Prompt Eval Runner.",
+		"Runs deterministic local assertions against prompt notes.",
+		"Supports live vault-prompt-eval-runner code block embeds and clipboard Markdown scorecards."
+	],
+	"tip": "Run Open prompt eval runner from the command palette to compare baseline and candidate prompt outputs with deterministic assertions.",
+	"thanks": "Hi, I am Michael, a solo developer in Poland. Vault Prompt Eval Runner is part of the NoteMods collection of focused local-first tools. Thank you for trying it in your vault.",
+	"related": [
+		{
+			"id": "vault-context-compressor",
+			"name": "Vault Context Compressor",
+			"blurb": "Compress and budget long vault notes into token-limited AI context packs locally."
+		},
+		{
+			"id": "vault-rag-benchmark",
+			"name": "Vault RAG Benchmark",
+			"blurb": "Measure local retrieval recall, MRR, and chunk precision across your vault notes."
+		}
+	]
+}
