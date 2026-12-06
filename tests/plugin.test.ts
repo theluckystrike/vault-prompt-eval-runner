@@ -3,7 +3,9 @@ import { App, type PluginManifest } from 'obsidian';
 import VaultPromptEvalRunnerPlugin from '../src/main';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/settings';
 import { ONE_TIME_SPONSOR_URL, MONTHLY_SPONSOR_URL, PRO_UI } from '../src/pro';
-import { renderPromptEvalReport } from '../src/modal';
+import { TIER2_CUTOFF_MS, PRO_SPONSOR_CHECKOUT_URL_V2, PRO_MONTHLY_CHECKOUT_URL_V2 } from '../src/license/github';
+import { PRO_VALUE_HEADLINE, PRO_SPONSOR_CHECKOUT_URL, PRO_MONTHLY_CHECKOUT_URL } from '../src/license/pro-value-card';
+import { renderPromptEvalReport, VaultPromptEvalModal } from '../src/modal';
 import { buildPromptEvalReport } from '../src/engine';
 
 const MANIFEST: PluginManifest = {
@@ -33,12 +35,18 @@ describe('vault-prompt-eval-runner plugin lifecycle and UI', () => {
 
 	it('exposes native GitHub Sponsors tier URLs and Tier 2 pricing copy', () => {
 		expect(ONE_TIME_SPONSOR_URL).toBe(
-			'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565',
+			'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time',
 		);
 		expect(MONTHLY_SPONSOR_URL).toBe(
-			'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564',
+			'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring',
 		);
-		expect(PRO_UI.priceText).toContain('$29 once (Tier 2, next $49, final $79) or $9 a month');
+		expect(PRO_SPONSOR_CHECKOUT_URL_V2).toBe(ONE_TIME_SPONSOR_URL);
+		expect(PRO_MONTHLY_CHECKOUT_URL_V2).toBe(MONTHLY_SPONSOR_URL);
+		expect(PRO_SPONSOR_CHECKOUT_URL).toBe(ONE_TIME_SPONSOR_URL);
+		expect(PRO_MONTHLY_CHECKOUT_URL).toBe(MONTHLY_SPONSOR_URL);
+		expect(TIER2_CUTOFF_MS).toBe(Date.parse('2026-12-04T00:00:00Z'));
+		expect(PRO_VALUE_HEADLINE).toContain('278+');
+		expect(PRO_UI.priceText).toContain('$29 once (Tier 2, next $49, final $79) or $9/mo (cancel anytime)');
 	});
 
 	it('loads and unloads cleanly with commands and code block processor registered', async () => {
@@ -91,6 +99,44 @@ describe('vault-prompt-eval-runner plugin lifecycle and UI', () => {
 		});
 		const host = document.createElement('div');
 		renderPromptEvalReport(host, report);
-		expect(host.querySelector('.vper-banner')).not.toBeNull();
+		expect(host.querySelector('.vper-banner')?.getAttribute('role')).toBe('note');
+		expect(host.querySelector('[role="region"][aria-label="Prompt evaluation metrics"]')).not.toBeNull();
+		expect(host.querySelectorAll('[role="listitem"]').length).toBeGreaterThan(0);
+	});
+
+	it('wires live status announcements, aria-pressed state, and keyboard shortcuts in modal', async () => {
+		const app = new App();
+		const report = buildPromptEvalReport({ notes: [] });
+		const onCopy = vi.fn().mockResolvedValue(undefined);
+		const modal = new VaultPromptEvalModal(app, {
+			getReport: () => report,
+			onCreateCase: vi.fn().mockResolvedValue(undefined),
+			onCopyScorecard: onCopy,
+			onExportJsonl: vi.fn().mockResolvedValue(undefined),
+		});
+		modal.onOpen();
+		expect(modal.contentEl.querySelector('[role="status"][aria-live="polite"]')).not.toBeNull();
+		const lbBtn = modal.contentEl.querySelector('button[aria-pressed]') as HTMLButtonElement | null;
+		expect(lbBtn?.getAttribute('aria-pressed')).toBe('false');
+		modal.contentEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true }));
+		expect(lbBtn?.getAttribute('aria-pressed')).toBe('true');
+		modal.contentEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
+		await Promise.resolve();
+		expect(onCopy).toHaveBeenCalledTimes(1);
+		modal.onClose();
+		expect(modal.contentEl.childElementCount).toBe(0);
+	});
+
+	it('guards null metadata cache in collectEvalNotes', () => {
+		const app = new App();
+		const plugin = new VaultPromptEvalRunnerPlugin(app, MANIFEST);
+		vi.spyOn(app.vault, 'getMarkdownFiles').mockReturnValue([
+			{ path: 'PromptEvals/empty.md', basename: 'empty', parent: null } as unknown as never,
+		]);
+		vi.spyOn(app.metadataCache, 'getFileCache').mockReturnValue(null);
+		const notes = plugin.collectEvalNotes();
+		expect(notes).toHaveLength(1);
+		expect(notes[0]?.folder).toBe('');
+		expect(notes[0]?.tags).toEqual([]);
 	});
 });

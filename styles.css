@@ -77,3 +77,9 @@
 	font-size: var(--font-ui-smaller);
 	margin-left: 6px;
 }
+
+.vper-live-status {
+	min-height: 1.2em;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}

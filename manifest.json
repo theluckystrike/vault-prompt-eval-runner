@@ -1,11 +1,11 @@
 {
   "id": "vault-prompt-eval-runner",
   "name": "Vault Prompt Eval Runner",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minAppVersion": "1.13.4",
   "description": "Local prompt A-B test and assertion runner for AI agent prompt notes with deterministic scoring and Pro batch JSONL export.",
   "author": "Michael Lip",
   "authorUrl": "https://github.com/theluckystrike",
-  "fundingUrl": "https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565",
+  "fundingUrl": "https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time",
   "isDesktopOnly": false
 }

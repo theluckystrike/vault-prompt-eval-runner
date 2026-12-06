@@ -2,11 +2,13 @@
 // Renders plain-English catalog value copy, price-lock notice, and measured /pro/go + BRAT links with zero external assets.
 import type { Setting, SettingDefinition } from 'obsidian';
 
-export const PRO_VALUE_HEADLINE = '1 payment unlocks Pro in 170+ NoteMods plugins';
-export const PRO_VALUE_CTA_TEXT = 'Unlock Pro';
+export const PRO_VALUE_HEADLINE = '1 payment unlocks Pro in 278+ NoteMods plugins';
+export const PRO_VALUE_CTA_TEXT = 'Unlock Pro ($29 lifetime)';
+export const PRO_MONTHLY_CTA_TEXT = 'Or $9/mo (cancel anytime)';
 export const PRO_VALUE_PRICE_LOCK =
-	'191 licenses sold (41 of 150 Tier 2 licenses sold; Tier 1 at $29 closed). Current price is $29 once (next tier $49, final $79) or $9 a month.';
-export const PRO_SPONSOR_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565';
+	'191 licenses sold (41 of 150 Tier 2 licenses sold; Tier 1 at $29 closed). Current price is $29 once (next tier $49, final $79) or $9/mo (cancel anytime).';
+export const PRO_SPONSOR_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time';
+export const PRO_MONTHLY_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring';
 export const PRO_BRAT_CTA_TEXT = 'Install 64 new Agentic & Bases plugins via BRAT';
 export const PRO_BRAT_INSTALL_URL = 'https://notemods.com/install-now/';
 export const PRO_GO_BASE_URL = 'https://notemods.com/pro/go';
@@ -67,6 +69,17 @@ export function renderProValueCard(containerEl: HTMLElement, options: ProValueCa
 		attr: {
 			target: '_blank',
 			rel: 'noopener noreferrer',
+			'aria-label': 'Unlock NoteMods Pro ($29 lifetime)',
+		},
+	});
+	card.createEl('a', {
+		text: PRO_MONTHLY_CTA_TEXT,
+		cls: 'pf-pro-value-card-cta',
+		href: PRO_MONTHLY_CHECKOUT_URL,
+		attr: {
+			target: '_blank',
+			rel: 'noopener noreferrer',
+			'aria-label': 'Subscribe to NoteMods Pro ($9 per month, cancel anytime)',
 		},
 	});
 	card.createEl('a', {

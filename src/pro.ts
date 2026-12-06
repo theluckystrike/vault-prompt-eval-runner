@@ -8,9 +8,9 @@ export const UPGRADE_COMMAND_ID = 'upgrade-to-pro';
 export const UPGRADE_COMMAND_NAME = `Upgrade to ${PRO_LABEL}`;
 
 export const ONE_TIME_SPONSOR_URL =
-	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565';
+	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time';
 export const MONTHLY_SPONSOR_URL =
-	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564';
+	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring';
 
 export const SPONSORS: SponsorsConfig = {
 	clientId: 'Ov23lic5UPGPZqhBlBGg',
@@ -24,7 +24,7 @@ export const SPONSORS: SponsorsConfig = {
 export const PRO_UI = {
 	proSummary:
 		'Pro raises limits to 20 prompt variants and 2,000 test cases, builds multi-variant leaderboards with regression diffs, and exports batch JSONL datasets plus Markdown scorecards into your vault.',
-	priceText: 'Sponsor $29 once (Tier 2, next $49, final $79) or $9 a month.',
+	priceText: 'Sponsor $29 once (Tier 2, next $49, final $79) or $9/mo (cancel anytime).',
 };
 
 export const LARGE_SUITE_PRO_LEAD = `Evaluating more than 2 prompt variants or 25 test cases requires ${PRO_LABEL}.`;

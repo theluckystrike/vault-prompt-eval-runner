@@ -1,6 +1,6 @@
 {
   "name": "vault-prompt-eval-runner",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Local prompt A/B test and assertion runner for AI agent prompt notes with deterministic scoring and Pro batch JSONL export.",
   "main": "main.js",

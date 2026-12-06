@@ -35,6 +35,7 @@ export default class VaultPromptEvalRunnerPlugin extends Plugin {
 	pro: SponsorsManager | null = null;
 	hello: HelloController | null = null;
 	private settingTab: VaultPromptEvalSettingTab | null = null;
+	private activeModal: VaultPromptEvalModal | null = null;
 
 	async onload(): Promise<void> {
 		this.hello = setupHello(this, whatsNew);
@@ -122,6 +123,8 @@ export default class VaultPromptEvalRunnerPlugin extends Plugin {
 	}
 
 	onunload(): void {
+		this.activeModal?.close();
+		this.activeModal = null;
 		resetPro();
 		this.pro = null;
 		this.hello = null;
@@ -142,23 +145,27 @@ export default class VaultPromptEvalRunnerPlugin extends Plugin {
 	}
 
 	openEvalModal(): void {
+		this.activeModal?.close();
 		const modal = new VaultPromptEvalModal(this.app, {
 			getReport: () => this.buildCurrentReport(),
 			onCreateCase: () => this.createEvalCaseNote(),
 			onCopyScorecard: () => this.copyCurrentScorecard(),
 			onExportJsonl: () => this.exportBatchJsonl(),
 		});
+		this.activeModal = modal;
 		modal.open();
 	}
 
 	collectEvalNotes(): PromptEvalNote[] {
-		const files = this.app.vault.getMarkdownFiles();
+		const files = this.app.vault?.getMarkdownFiles?.() ?? [];
 		return files.map((file: TFile) => {
-			const cache = this.app.metadataCache.getFileCache(file);
+			const cache = this.app.metadataCache?.getFileCache?.(file);
 			const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
 			const tags: string[] = [];
 			if (Array.isArray(cache?.tags)) {
-				for (const t of cache.tags) tags.push(t.tag);
+				for (const t of cache.tags) {
+					if (typeof t?.tag === 'string') tags.push(t.tag);
+				}
 			}
 			if (Array.isArray(fm.tags)) {
 				for (const t of fm.tags) if (typeof t === 'string') tags.push(t);
@@ -214,8 +221,16 @@ export default class VaultPromptEvalRunnerPlugin extends Plugin {
 
 	async copyCurrentScorecard(): Promise<void> {
 		const report = this.buildCurrentReport();
-		await navigator.clipboard.writeText(report.markdownReport);
-		new Notice('Copied prompt eval scorecard to clipboard.');
+		if (!navigator?.clipboard?.writeText) {
+			new Notice('Clipboard is unavailable in this environment.');
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(report.markdownReport);
+			new Notice('Copied prompt eval scorecard to clipboard.');
+		} catch {
+			new Notice('Could not copy prompt eval scorecard to clipboard.');
+		}
 	}
 
 	async exportBatchJsonl(): Promise<void> {

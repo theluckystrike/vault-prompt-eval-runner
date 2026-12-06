@@ -1,6 +1,6 @@
 
 export const TIER2_CUTOFF_MS = Date.parse('2026-12-04T00:00:00Z');
-export const PRO_SPONSOR_CHECKOUT_URL_V2 = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565';
+export const PRO_SPONSOR_CHECKOUT_URL_V2 = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time';
 export const PRO_MONTHLY_CHECKOUT_URL_V2 = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring';
 
 // GitHub Sponsors as the Pro check, host-free (fetch is injected as HttpClient).
