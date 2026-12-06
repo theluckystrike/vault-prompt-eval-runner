@@ -254,4 +254,32 @@ describe('vault-prompt-eval-runner engine', () => {
 		});
 		expect(report.variants[0]?.avgLatencyMs).toBe(300);
 	});
+
+	it('unwraps fenced JSON blocks, supports array expect_json_keys, honors 0% pass threshold, and normalizes Windows folders', () => {
+		const fenced = '```json\n{"status": "ok", "score": 9}\n```';
+		expect(evaluateAssertion(fenced, { type: 'json_keys', value: ['status', 'score'] }).passed).toBe(true);
+
+		const report = buildPromptEvalReport({
+			notes: [
+				{
+					path: 'Team\\Evals\\c1.md',
+					title: 'Fenced JSON',
+					properties: {
+						case_id: 'f1',
+						variant: 'v1 | beta',
+						output: fenced,
+						expect_json_keys: ['status', 'score'],
+					},
+				},
+			],
+			scopeFolder: 'Team\\\\Evals',
+			passThresholdPercent: 0,
+			isPro: true,
+		});
+		expect(report.caseCount).toBe(1);
+		expect(report.passThresholdPercent).toBe(0);
+		expect(report.caseResults[0]?.passed).toBe(true);
+		expect(report.markdownReport).toContain('| v1 \\| beta |');
+		expect(report.scorecardMarkdown).toContain('| 1 | v1 \\| beta |');
+	});
 });

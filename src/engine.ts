@@ -111,6 +111,20 @@ export const FREE_MAX_CASES = 25;
 export const PRO_MAX_VARIANTS = 20;
 export const PRO_MAX_CASES = 2000;
 
+function normalizeFolderPath(folder: string): string {
+	return folder.trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '');
+}
+
+function escapeMarkdownCell(value: string): string {
+	return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
+function unwrapJsonPayload(raw: string): string {
+	const cleaned = (raw.startsWith('\uFEFF') ? raw.slice(1) : raw).trim();
+	const fenced = cleaned.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i);
+	return fenced?.[1] ? fenced[1].trim() : cleaned;
+}
+
 export function roundPercent(value: number): number {
 	if (!Number.isFinite(value)) return 0;
 	return Math.round((value + Number.EPSILON) * 10) / 10;
@@ -203,7 +217,7 @@ export function evaluateAssertion(output: string, assertion: PromptAssertion): A
 					.map((k) => k.trim())
 					.filter(Boolean);
 		try {
-			const parsed = JSON.parse(text) as unknown;
+			const parsed = JSON.parse(unwrapJsonPayload(text)) as unknown;
 			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
 				return { type: 'json_keys', passed: false, weight, message: 'Output is not a JSON object' };
 			}
@@ -296,6 +310,11 @@ function parseNoteAssertions(props: Record<string, unknown>): PromptAssertion[] 
 	}
 	if (typeof props.expect_json_keys === 'string' && props.expect_json_keys.trim()) {
 		list.push({ type: 'json_keys', value: props.expect_json_keys.trim() });
+	} else if (Array.isArray(props.expect_json_keys)) {
+		const keys = props.expect_json_keys.map((k) => String(k).trim()).filter(Boolean);
+		if (keys.length > 0) {
+			list.push({ type: 'json_keys', value: keys });
+		}
 	}
 	if (typeof props.expect_exact === 'string' && props.expect_exact.trim()) {
 		list.push({ type: 'exact', value: props.expect_exact.trim() });
@@ -305,8 +324,9 @@ function parseNoteAssertions(props: Record<string, unknown>): PromptAssertion[] 
 
 function matchesScope(note: PromptEvalNote, scopeFolder: string, scopeTag: string): boolean {
 	if (scopeFolder) {
-		const norm = scopeFolder.replace(/^\/+|\/+$/g, '').toLowerCase();
-		const nf = (note.folder ?? note.path.split('/').slice(0, -1).join('/')).toLowerCase();
+		const norm = normalizeFolderPath(scopeFolder).toLowerCase();
+		const fallbackFolder = normalizeFolderPath(note.path).split('/').slice(0, -1).join('/');
+		const nf = normalizeFolderPath(note.folder ?? fallbackFolder).toLowerCase();
 		if (nf !== norm && !nf.startsWith(`${norm}/`)) return false;
 	}
 	if (scopeTag) {
@@ -322,7 +342,8 @@ export function buildPromptEvalReport(input: PromptEvalInput): PromptEvalReport 
 	const referenceDateIso = input.referenceDateIso ?? '2026-12-02';
 	const scopeFolder = (input.scopeFolder ?? '').trim();
 	const scopeTag = (input.scopeTag ?? '').trim();
-	const passThresholdPercent = Math.max(0, Math.min(100, Number(input.passThresholdPercent ?? 80) || 80));
+	const rawThreshold = input.passThresholdPercent !== undefined ? Number(input.passThresholdPercent) : 80;
+	const passThresholdPercent = Math.max(0, Math.min(100, Number.isFinite(rawThreshold) ? rawThreshold : 80));
 	const isPro = Boolean(input.isPro);
 
 	const maxVariants = isPro ? PRO_MAX_VARIANTS : FREE_MAX_VARIANTS;
@@ -510,7 +531,7 @@ export function buildPromptEvalReport(input: PromptEvalInput): PromptEvalReport 
 	if (variants.length > 0) {
 		mdLines.push('', '## Variant summary', '', '| Variant | Cases | Passed | Pass rate | Avg score | Assertions |', '| --- | ---: | ---: | ---: | ---: | ---: |');
 		for (const v of variants) {
-			mdLines.push(`| ${v.variant} | ${v.caseCount} | ${v.passedCases} | ${v.passRatePercent}% | ${v.averageScorePercent}% | ${v.assertionsPassed}/${v.assertionsTotal} |`);
+			mdLines.push(`| ${escapeMarkdownCell(v.variant)} | ${v.caseCount} | ${v.passedCases} | ${v.passRatePercent}% | ${v.averageScorePercent}% | ${v.assertionsPassed}/${v.assertionsTotal} |`);
 		}
 	}
 
@@ -546,7 +567,7 @@ export function buildPromptEvalReport(input: PromptEvalInput): PromptEvalReport 
 
 		const scLines = [`# ${suiteName} scorecard`, '', '| Rank | Variant | Avg score | Pass rate | Cases |', '| ---: | --- | ---: | ---: | ---: |'];
 		leaderboard.forEach((v, idx) => {
-			scLines.push(`| ${idx + 1} | ${v.variant} | ${v.averageScorePercent}% | ${v.passRatePercent}% | ${v.caseCount} |`);
+			scLines.push(`| ${idx + 1} | ${escapeMarkdownCell(v.variant)} | ${v.averageScorePercent}% | ${v.passRatePercent}% | ${v.caseCount} |`);
 		});
 		scorecardMarkdown = scLines.join('\n');
 	}
